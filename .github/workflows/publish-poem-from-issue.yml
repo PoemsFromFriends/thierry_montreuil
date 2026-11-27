@@ -1,0 +1,71 @@
+name: Publish poem from issue
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+# One poem at a time so the commits do not race.
+concurrency:
+  group: publish-poem
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'poem') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'unpublished')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Turn the issue into a poem file
+        id: apply
+        run: node nouveautes/scripts/poems-issue-to-file.mjs
+        env:
+          # Repo variable (Settings → Secrets and variables → Actions → Variables): comma-separated GitHub logins.
+          POEM_AUTHORS: ${{ vars.POEM_AUTHORS }}
+
+      - name: Commit the change
+        if: contains(fromJSON('["published","updated","removed"]'), steps.apply.outputs.result)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add nouveautes/src/data/submitted-poems
+          git commit -m "poem: ${{ steps.apply.outputs.result }} from issue #${ISSUE}"
+          git pull --rebase
+          git push
+
+      # Pushes made with GITHUB_TOKEN do not start other workflows, so start the deploy explicitly.
+      - name: Deploy the site
+        if: contains(fromJSON('["published","updated","removed"]'), steps.apply.outputs.result)
+        run: gh workflow run deploy-poems-site.yml --ref "${{ github.event.repository.default_branch }}"
+
+      - name: Reply on the issue
+        if: steps.apply.outputs.result != 'skipped'
+        env:
+          RESULT: ${{ steps.apply.outputs.result }}
+          MESSAGE: ${{ steps.apply.outputs.message }}
+        run: |
+          case "$RESULT" in
+            published) gh issue edit "$ISSUE" --add-label published --remove-label unpublished
+                       gh issue comment "$ISSUE" --body "Poème publié ! Il sera visible sur le site dans quelques minutes."
+                       gh issue close "$ISSUE" ;;
+            updated)   gh issue edit "$ISSUE" --add-label published --remove-label unpublished
+                       gh issue comment "$ISSUE" --body "Poème mis à jour. Les changements seront visibles dans quelques minutes." ;;
+            removed)   gh issue edit "$ISSUE" --add-label unpublished --remove-label published
+                       gh issue comment "$ISSUE" --body "Poème retiré du site."
+                       gh issue close "$ISSUE" ;;
+            invalid)   gh issue comment "$ISSUE" --body "Impossible de publier : $MESSAGE Modifiez la demande pour corriger." ;;
+          esac

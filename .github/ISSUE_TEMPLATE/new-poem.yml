@@ -1,0 +1,33 @@
+name: Nouveau poème
+description: Publier un nouveau poème sur le site
+title: "[Poème] "
+labels: ["poem"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remplissez les champs ci-dessous puis cliquez sur **Submit new issue**.
+        Le poème apparaît sur le site quelques minutes plus tard.
+        Pour corriger une faute, modifiez simplement cette demande (⋯ → Edit).
+        Pour retirer le poème, ajoutez l'étiquette **unpublished**.
+        Pour le remettre en ligne, retirez cette étiquette puis modifiez la demande.
+  - type: input
+    id: title
+    attributes:
+      label: Titre
+      placeholder: Il était une fois…
+    validations:
+      required: true
+  - type: textarea
+    id: poem
+    attributes:
+      label: Poème
+      description: Collez le texte du poème, les retours à la ligne sont conservés.
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: Date (optionnelle)
+      description: Au format AAAA-MM-JJ. Par défaut, la date d'aujourd'hui.
+      placeholder: "2026-11-27"

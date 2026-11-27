@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - 'nouveautes/**'
-      - 'bonus/poem_data/**'
-      - '.github/workflows/deploy-poems-site.yml'
+      - "nouveautes/**"
+      - "bonus/poem_data/**"
+      - ".github/workflows/deploy-poems-site.yml"
   workflow_dispatch:
 
 permissions:
@@ -29,9 +29,9 @@ jobs:
       ASTRO_SITE: https://${{ github.repository_owner }}.github.io
       ASTRO_BASE: /${{ github.event.repository.name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -42,6 +42,9 @@ jobs:
       # Raw scrape -> src/data/poems.json, then base64 images -> public/poem-images/
       - run: node scripts/poems-clean-archive.mjs
       - run: node scripts/poems-decode-images.mjs
+
+      # Fails the deploy if the data is broken, so a bad poem never goes live.
+      - run: npm run check:poems
 
       - run: npm run build
 
