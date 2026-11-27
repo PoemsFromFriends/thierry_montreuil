@@ -1,0 +1,60 @@
+name: Deploy poems site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'nouveautes/**'
+      - 'bonus/poem_data/**'
+      - '.github/workflows/deploy-poems-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nouveautes
+    env:
+      # Project-site URL (https://<owner>.github.io/<repo>/). Override both for a custom domain / user site.
+      ASTRO_SITE: https://${{ github.repository_owner }}.github.io
+      ASTRO_BASE: /${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: nouveautes/package-lock.json
+
+      - run: npm ci
+
+      # Raw scrape -> src/data/poems.json, then base64 images -> public/poem-images/
+      - run: node scripts/poems-clean-archive.mjs
+      - run: node scripts/poems-decode-images.mjs
+
+      - run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: nouveautes/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

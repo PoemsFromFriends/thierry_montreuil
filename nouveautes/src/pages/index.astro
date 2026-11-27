@@ -1,0 +1,45 @@
+---
+import Layout from '../layouts/Layout.astro';
+import poems from '../data/poems.json';
+import { url } from '../lib/url';
+
+const excerpt = (text: string) => text.split('\n').slice(0, 3).join(' ').slice(0, 140);
+---
+
+<Layout>
+	<input
+		id="search"
+		type="search"
+		placeholder="Rechercher un poème…"
+		class="mb-8 w-full rounded border border-stone-300 bg-white px-4 py-2 font-sans"
+	/>
+	<p class="mb-4 font-sans text-sm text-stone-500"><span id="count">{poems.length}</span> poèmes</p>
+	<ul id="list" class="divide-y divide-stone-200">
+		{
+			poems.map((poem) => (
+				<li data-text={`${poem.title} ${poem.content}`.toLowerCase()}>
+					<a href={url(`poems/${poem.id}`)} class="block py-4 hover:bg-stone-100">
+						<h2 class="text-lg font-semibold">{poem.title}</h2>
+						<p class="mt-1 text-stone-600">{excerpt(poem.content)}…</p>
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</Layout>
+
+<script>
+	const input = document.querySelector<HTMLInputElement>('#search')!;
+	const count = document.querySelector('#count')!;
+	const items = [...document.querySelectorAll<HTMLElement>('#list li')];
+	input.addEventListener('input', () => {
+		const q = input.value.trim().toLowerCase();
+		let shown = 0;
+		for (const li of items) {
+			const match = li.dataset.text!.includes(q);
+			li.hidden = !match;
+			if (match) shown++;
+		}
+		count.textContent = String(shown);
+	});
+</script>
