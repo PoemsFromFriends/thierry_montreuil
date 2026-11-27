@@ -1,12 +1,33 @@
-// Run in the console on the profile page (like debugging4.js). Inspects how Facebook renders the post
-// timestamp for the first 5 posts and copies the result to the clipboard. Read-only apart from hovering,
+// Run in the console on the profile page (like debugging4.js), with the feed scrolled so posts are on screen
+// and the extractor NOT running in the same tab (Facebook unloads off-screen posts). Inspects how Facebook
+// renders the post timestamp for the first 5 posts and copies the result to the clipboard. Read-only apart from hovering,
 // plus ONE same-origin fetch of a single permalink to look for an embedded epoch time.
 (async () => {
     const R = n => `[data-ad-rendering-role="${n}"]`;
     const PERMA = /\/posts\/(pfbid|\d)|story_fbid=|\/permalink\.php|\/videos\/|\/photo/;
     const sleep = ms => new Promise(r => setTimeout(r, ms));
-    const arts = [...document.querySelectorAll('[role="article"]')]
-        .filter(a => a.querySelector(R('story_message'))).slice(0, 5);
+    // Same container logic as extractor.js: nearest ancestor of the message holding a like/comment button.
+    const containerOf = msg => {
+        let el = msg;
+        while (el.parentElement && el.parentElement !== document.body) {
+            el = el.parentElement;
+            if (el.querySelector(R('like_button')) || el.querySelector(R('comment_button'))) return el;
+        }
+        return null;
+    };
+    const msgs = [...document.querySelectorAll(R('story_message'))];
+    const arts = [...new Set(msgs.map(containerOf).filter(Boolean))].slice(0, 5);
+    // If this is empty, `context` below says what the page actually contains.
+    const context = {
+        url: location.href,
+        storyMessages: msgs.length,
+        containersFound: arts.length,
+        roleArticles: document.querySelectorAll('[role="article"]').length,
+        likeButtons: document.querySelectorAll(R('like_button')).length,
+        commentButtons: document.querySelectorAll(R('comment_button')).length,
+        permalinkAnchors: [...document.querySelectorAll('a[href]')].filter(a => PERMA.test(a.href)).length,
+        scrollY: Math.round(scrollY), scrollHeight: document.scrollingElement.scrollHeight
+    };
 
     // Rebuild the text the way it LOOKS: drop hidden/zero-size pieces, then order by screen position.
     const visibleText = el => {
@@ -56,7 +77,8 @@
 
     // One permalink, fetched like a normal page view: is the publish time embedded in the HTML?
     let permalinkFetch = null;
-    const link = document.querySelector('a[href*="/posts/pfbid"]')?.href;
+    const link = [...document.querySelectorAll('a[href]')]
+        .find(a => /\/posts\/pfbid/.test(a.href) && !/comment_id=/.test(a.href))?.href;
     if (link) {
         try {
             const html = await (await fetch(link.split('?')[0], { credentials: 'include' })).text();
@@ -66,7 +88,7 @@
         } catch (e) { permalinkFetch = { error: String(e) }; }
     }
 
-    const result = { rows, permalinkFetch };
+    const result = { context, rows, permalinkFetch };
     console.log(result);
     copy(JSON.stringify(result, null, 2));
     console.log('Done. JSON copied to clipboard.');

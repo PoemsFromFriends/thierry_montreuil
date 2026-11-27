@@ -1,6 +1,8 @@
 (async () => {
     const CFG = {
-        STEP: 0.7, DELAY: 1800, MAX_IDLE: 15, MAX_MIN: 240, MAX_ERRORS: 20,
+        STEP: 0.7, DELAY: 1800, MAX_IDLE: 15, MAX_MIN: Infinity, MAX_ERRORS: 20,
+        // MAX_MIN is Infinity on purpose: no time cap. It stops at the end of the feed (MAX_IDLE),
+        // after MAX_ERRORS failures, or when you call stopPoemScrolling().
         EMBED_IMAGES: true,
         MIN_IMG_PX: 120,       // rendered width; ignores avatars/icons
         MAX_IMG_WIDTH: 1600,
@@ -52,16 +54,57 @@
         u.search = keep.toString(); u.hash = '';
         return {
             url: u.toString(),
-            id: u.pathname.match(/(pfbid\w+|\d{6,})/)?.[1] || u.searchParams.get('story_fbid'),
-            dateRaw: (a.innerText || a.getAttribute('aria-label') || '').trim() || null
+            id: u.pathname.match(/(pfbid\w+|\d{6,})/)?.[1] || u.searchParams.get('story_fbid')
         };
     }
 
-    // Facebook fills the timestamp href only on hover, so simulate it.
+    // ---------- date ----------
+    // Facebook scrambles the timestamp text: every character is its own <span>; the decoys are
+    // `position:absolute; top:3em` and the real ones sit in a flex row that CSS puts in reading order.
+    // So: drop the absolute spans, order the rest by screen position, join. (Verified on a real post:
+    // the kept characters spell "November 27 at 12:12 PM".)
+    function readScrambledText(a) {
+        const chars = [...a.querySelectorAll('span')]
+            .filter(s => s.children.length === 0 && s.textContent.length > 0 &&
+                getComputedStyle(s).position !== 'absolute')
+            .map((s, i) => ({ s, i, x: s.getBoundingClientRect().left, order: +getComputedStyle(s).order || 0 }))
+            .sort((p, q) => p.x - q.x || p.order - q.order || p.i - q.i);
+        return chars.map(c => c.s.textContent).join('').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    // Plain-text date. Every date link has aria-labelledby pointing at a hidden <span> holding the real text
+    // ("November 19 at 12:17 AM", or "4 days ago" for recent posts). This works even when the visible date is
+    // an SVG drawing (verified on 4 real posts: Nov 22, Nov 19, Nov 8, Oct 28).
+    function labelledText(a) {
+        for (const el of a.querySelectorAll('[aria-labelledby]')) {
+            const t = el.getAttribute('aria-labelledby').split(/\s+/)
+                .map(id => document.getElementById(id)?.textContent ?? '').join(' ').replace(/\s+/g, ' ').trim();
+            if (t) return t;
+        }
+        return null;
+    }
+    // English UI: "November 27 at 12:12 PM", "November 27, 2017 at 3:05 PM", "Yesterday at 9:41 AM", "4 days ago", "5h", "Just now".
+    const DATE_LIKE = /\b(19|20)\d{2}\b|\b\d{1,2}:\d{2}\b|\bago\b|^\d+\s?(s|m|h|d|w|y|hrs?|mins?)$|yesterday|just now|^[a-z]{3,9}\.? \d{1,2}\b/i;
+    const ABSOLUTE = /(january|february|march|april|may|june|july|august|september|october|november|december)/i;
+    // The date link is a header link (before the message, not the name link) whose text looks like a date.
+    // Prefer an absolute date (label text, else decoded characters); a relative one ("4 days ago") is kept as a
+    // fallback and converted later from extracted_at.
+    function findDateAnchor(container, firstMsg) {
+        for (const a of container.querySelectorAll('a')) {
+            if (a.closest(R('story_message')) || a.closest(R('profile_name'))) continue;
+            if (!(a.compareDocumentPosition(firstMsg) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+            const candidates = [labelledText(a), readScrambledText(a)].filter(t => t && DATE_LIKE.test(t));
+            const text = candidates.find(t => ABSOLUTE.test(t)) ?? candidates[0];
+            if (text) return { a, text };
+        }
+        return null;
+    }
+
+    // Facebook fills the timestamp href only on hover, so simulate it (on the date link only).
     async function revealPermalink(container, firstMsg) {
         let p = findPermalink(container);
         if (p) return p;
-        const header = [...container.querySelectorAll('a')].filter(a =>
+        const dateA = findDateAnchor(container, firstMsg)?.a;
+        const header = dateA ? [dateA] : [...container.querySelectorAll('a')].filter(a =>
             !a.closest(R('story_message')) &&
             !a.closest(R('profile_name')) &&
             (a.compareDocumentPosition(firstMsg) & Node.DOCUMENT_POSITION_FOLLOWING));
@@ -152,9 +195,13 @@
                 post.content = text.length > post.content.length ? text : post.content;
             }
 
+            // Retry until we have an absolute date (a relative "4 days ago" is only a fallback).
+            if (!post.published_at_raw || !ABSOLUTE.test(post.published_at_raw)) {
+                post.published_at_raw = findDateAnchor(container, msgs[0])?.text ?? post.published_at_raw;
+            }
             if (!post.post_url) {
                 const p = await revealPermalink(container, msgs[0]);
-                if (p) { post.post_url = p.url; post.post_id = p.id; post.published_at_raw = p.dateRaw; }
+                if (p) { post.post_url = p.url; post.post_id = p.id; }
             }
             if (!post.link_preview) {
                 const t = container.querySelector(R('title'))?.innerText.trim();

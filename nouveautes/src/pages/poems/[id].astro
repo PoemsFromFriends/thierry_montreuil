@@ -6,18 +6,18 @@ import { url } from '../../lib/url';
 export function getStaticPaths() {
 	return poems.map((poem, i) => ({
 		params: { id: poem.id },
-		props: { poem, prev: poems[i - 1], next: poems[i + 1] },
+		props: { poem, number: i + 1, prev: poems[i - 1], next: poems[i + 1] },
 	}));
 }
 
-const { poem, prev, next } = Astro.props;
+const { poem, number, prev, next } = Astro.props;
 ---
 
 <Layout title={`${poem.title} – Poèmes de Thierry Montreuil`}>
 	<article>
 		<h1 class="mb-2 text-3xl font-semibold">{poem.title}</h1>
 		<p class="mb-8 font-sans text-sm text-stone-500">
-			{poem.author ?? 'Auteur inconnu'}
+			n°{number} · {poem.author ?? 'Auteur inconnu'}
 			{poem.postUrl && <>· <a href={poem.postUrl} class="underline" rel="noopener">Publication d'origine</a></>}
 		</p>
 		<div class="whitespace-pre-line text-lg leading-relaxed">{poem.content}</div>
