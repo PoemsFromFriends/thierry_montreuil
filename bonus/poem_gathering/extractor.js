@@ -1,6 +1,6 @@
 (async () => {
     const CFG = {
-        STEP: 0.7, DELAY: 1800, MAX_IDLE: 15, MAX_MIN: 60,
+        STEP: 0.7, DELAY: 1800, MAX_IDLE: 15, MAX_MIN: 240, MAX_ERRORS: 20,
         EMBED_IMAGES: true,
         MIN_IMG_PX: 120,       // rendered width; ignores avatars/icons
         MAX_IMG_WIDTH: 1600,
@@ -186,16 +186,30 @@
     window.__posts = posts;
 
     const t0 = Date.now();
-    while (running && idle < CFG.MAX_IDLE && Date.now() - t0 < CFG.MAX_MIN * 60000) {
-        const s = getScroller();
-        const before = s.scrollTop;
-        let added = await collect();
-        s.scrollBy({ top: window.innerHeight * CFG.STEP, behavior: 'instant' });
-        await sleep(CFG.DELAY);
-        added += await collect();
-        const moved = Math.abs(s.scrollTop - before) > 5;
-        idle = (!moved && added === 0) ? idle + 1 : 0;
-        console.log({ posts: posts.size, idle });
+    let errors = 0;
+    while (running && idle < CFG.MAX_IDLE && errors < CFG.MAX_ERRORS && Date.now() - t0 < CFG.MAX_MIN * 60000) {
+        try {
+            const s = getScroller();
+            const before = s.scrollTop;
+            let added = await collect();
+            s.scrollBy({ top: window.innerHeight * CFG.STEP, behavior: 'instant' });
+            await sleep(CFG.DELAY);
+            added += await collect();
+            const moved = Math.abs(s.scrollTop - before) > 5;
+            idle = (!moved && added === 0) ? idle + 1 : 0;
+            console.log({ posts: posts.size, idle });
+        } catch (e) {
+            // One bad post must not silently end the run: log it, keep scrolling.
+            errors++;
+            console.error(`Iteration failed (${errors}/${CFG.MAX_ERRORS}):`, e);
+            await sleep(CFG.DELAY);
+        }
     }
+    const minutes = ((Date.now() - t0) / 60000).toFixed(1);
+    const reason = !running ? 'stopped by hand'
+        : idle >= CFG.MAX_IDLE ? 'end of the feed (idle limit)'
+            : errors >= CFG.MAX_ERRORS ? 'too many errors'
+                : `time limit (${CFG.MAX_MIN} min)`;
+    console.log(`Finished after ${minutes} min: ${reason}.`);
     download();
 })();

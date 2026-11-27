@@ -1,7 +1,7 @@
 // Reads the newest bonus/poem_data/facebook-poetry-archive*.json, cleans it and
 // writes src/data/poems.json (oldest post first). Run: node scripts/poems-clean-archive.mjs
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -62,6 +62,29 @@ for (const post of [...archive.posts].reverse()) {
     postUrl: post.post_url,
     publishedAtRaw: post.published_at_raw,
     extractedAt: post.extracted_at,
+  });
+}
+
+// Poems submitted through GitHub issues (see poems-issue-to-file.mjs) come after the scrape.
+const submittedDir = join(root, 'src', 'data', 'submitted-poems');
+const submitted = existsSync(submittedDir)
+  ? readdirSync(submittedDir)
+      .filter((n) => n.endsWith('.json'))
+      .map((n) => JSON.parse(readFileSync(join(submittedDir, n), 'utf8')))
+      .sort((a, b) => (a.publishedAt ?? a.createdAt).localeCompare(b.publishedAt ?? b.createdAt))
+  : [];
+for (const s of submitted) {
+  poems.push({
+    id: s.id,
+    title: s.title,
+    author: s.author,
+    isByThierry: s.author === 'Thierry Montreuil',
+    content: s.content,
+    images: [],
+    linkPreview: null,
+    postUrl: null,
+    publishedAtRaw: null,
+    extractedAt: s.createdAt,
   });
 }
 
