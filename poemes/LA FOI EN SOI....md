@@ -1,3 +1,6 @@
+---
+date: "2026-12-08"
+---
 Elle permet non seulement de dépasser les doutes
 Tout de ce que dont on redoute et s'arc-boute
 Transcender frayeurs et peurs

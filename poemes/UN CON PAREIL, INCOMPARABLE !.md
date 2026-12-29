@@ -1,3 +1,6 @@
+---
+date: "2026-12-09"
+---
 Narcissique, injuste, inique, égocentrique, il parlait bien
 Mais était paré de nombreux tics pathologiques
 Et a fini le plus haï de tous les présidents de la République

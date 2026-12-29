@@ -1,3 +1,6 @@
+---
+date: "2026-12-15"
+---
 Moi, moi élisez-moi, dites-moi s’il vous plaît moi  à l’Elysée !
 On va commencer sans doute par le pire : Lisnard
 Un connard venu de nulle part
