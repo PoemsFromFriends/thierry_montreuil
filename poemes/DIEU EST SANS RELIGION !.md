@@ -1,0 +1,27 @@
+---
+titre: "DIEU EST SANS RELIGION !"
+id: "3cc9279007f9"
+numero: 409
+auteur: "Thierry Montreuil"
+date: "2020-04-18"
+---
+
+DIEU EST SANS RELIGION !  
+Dieu est bon, parce qu’il est sans religion !  
+Il est ce grand Tout, qui  n’a jamais prononcé le moindre dogme… Il est cette supérieure intelligence ayant créé notre univers  
+Pour qu’il apprenne à s’y conduire au diapason de la nature, de l’amour et de ses besoins…  
+Or, l’humain s’est révélé bien souvent indigne de sa création…  
+Au nom de la religion, de ses prières et de ses ablutions,  
+De ses guerres et paradoxalement de ses culpabilisations  
+Il a divisé, fracturé, massacré,  
+Bref, la religion a appelé le grégarisme, tout comme le capitalisme  
+A commandé la consommation comme suicidaire règle de conduite…  
+Ou le communisme échoué dans sa volonté (in)équitable de partager…  
+Dieu, heureusement, est sans religion….  
+Il appartient à chacun et à tout le monde…  
+Non qu’il soit mort comme l’a dit Nietzsche  
+Ou qu’il soit l’opium du peuple tel que l’a déclaré Marx…  
+Que la religion devienne, indivisible, juste celle de l’homme!  
+Soit, une religion sans nom qui rassemble au nom du bon, du vrai et du juste…  
+Une religion qui n’impose rien, sinon pour l’humanité le bien… En somme un universel humanisme qui fait fî du profit  
+Et met ses moyens au nom de chacun et de tous !

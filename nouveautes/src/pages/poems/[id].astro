@@ -1,38 +1,35 @@
 ---
+import { render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
-import poems from '../../data/poems.json';
+import { getPoems } from '../../lib/poems';
 import { url } from '../../lib/url';
 
-export function getStaticPaths() {
+export async function getStaticPaths() {
+	const poems = await getPoems();
 	return poems.map((poem, i) => ({
-		params: { id: poem.id },
-		props: { poem, number: i + 1, prev: poems[i - 1], next: poems[i + 1] },
+		params: { id: poem.slug },
+		props: { poem, prev: poems[i - 1], next: poems[i + 1] },
 	}));
 }
 
-const { poem, number, prev, next } = Astro.props;
+const { poem, prev, next } = Astro.props;
+const { Content } = await render(poem.entry);
 ---
 
 <Layout title={`${poem.title} – Poèmes de Thierry Montreuil`}>
 	<article>
 		<h1 class="mb-2 text-3xl font-semibold">{poem.title}</h1>
 		<p class="mb-8 font-sans text-sm text-stone-500">
-			n°{number} · {poem.author ?? 'Auteur inconnu'}
-			{poem.postUrl && <>· <a href={poem.postUrl} class="underline" rel="noopener">Publication d'origine</a></>}
+			n°{poem.number} · {poem.author}
+			{poem.date && <>· <time datetime={poem.date}>{poem.dateLabel}</time></>}
+			{poem.link && <>· <a href={poem.link} class="underline" rel="noopener">Publication d'origine</a></>}
 		</p>
-		<div class="whitespace-pre-line text-lg leading-relaxed">{poem.content}</div>
-		{
-			poem.images.length > 0 && (
-				<div class="mt-8 space-y-4">
-					{poem.images.map((img: { src: string; alt?: string }) => (
-						<img src={url(img.src)} alt={img.alt ?? ''} class="max-w-full rounded" loading="lazy" />
-					))}
-				</div>
-			)
-		}
+		<div class="poem text-lg leading-relaxed">
+			<Content />
+		</div>
 	</article>
 	<nav class="mt-12 flex justify-between border-t border-stone-200 pt-4 font-sans text-sm">
-		{prev ? <a href={url(`poems/${prev.id}`)}>← {prev.title}</a> : <span />}
-		{next ? <a href={url(`poems/${next.id}`)}>{next.title} →</a> : <span />}
+		{prev ? <a href={url(`poems/${prev.slug}`)}>← {prev.title}</a> : <span />}
+		{next ? <a href={url(`poems/${next.slug}`)}>{next.title} →</a> : <span />}
 	</nav>
 </Layout>

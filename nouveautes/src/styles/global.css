@@ -1,1 +1,18 @@
 @import "tailwindcss";
+
+/* Rendered Markdown of a poem (Tailwind resets the default spacing). */
+/* One blank line in the file is one blank line on the page. */
+.poem p {
+	margin-bottom: 1lh;
+}
+
+.poem img {
+	max-width: 100%;
+	height: auto;
+	border-radius: 0.25rem;
+}
+
+.poem a {
+	text-decoration: underline;
+	overflow-wrap: anywhere;
+}

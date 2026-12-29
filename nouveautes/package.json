@@ -10,12 +10,13 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "data:poems": "node scripts/poems-clean-archive.mjs && node scripts/poems-decode-images.mjs",
+    "import:poems": "node scripts/poems-import.mjs",
     "check:poems": "node scripts/poems-check-data.mjs"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "^0.5.1",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.13",
+    "astro": "^7.5.4",
     "tailwindcss": "^4.3.5"
   }
 }

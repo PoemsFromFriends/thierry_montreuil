@@ -1,8 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import poems from '../data/poems.json';
+import { getPoems } from '../lib/poems';
 import { url } from '../lib/url';
 
+const poems = await getPoems();
 const excerpt = (text: string) => text.split('\n').slice(0, 3).join(' ').slice(0, 140);
 ---
 
@@ -16,11 +17,12 @@ const excerpt = (text: string) => text.split('\n').slice(0, 3).join(' ').slice(0
 	<p class="mb-4 font-sans text-sm text-stone-500"><span id="count">{poems.length}</span> poèmes</p>
 	<ul id="list" class="divide-y divide-stone-200">
 		{
-			poems.map((poem, i) => (
-				<li data-text={`${poem.title} ${poem.content}`.toLowerCase()} data-number={i + 1}>
-					<a href={url(`poems/${poem.id}`)} class="block py-4 hover:bg-stone-100">
-						<h2 class="text-lg font-semibold"><span class="mr-2 font-sans text-sm font-normal text-stone-400">n°{i + 1}</span>{poem.title}</h2>
-						<p class="mt-1 text-stone-600">{excerpt(poem.content)}…</p>
+			poems.map((poem) => (
+				<li data-text={`${poem.title} ${poem.text} ${poem.dateLabel ?? ''}`.toLowerCase()} data-number={poem.number}>
+					<a href={url(`poems/${poem.slug}`)} class="block py-4 hover:bg-stone-100">
+						<h2 class="text-lg font-semibold"><span class="mr-2 font-sans text-sm font-normal text-stone-400">n°{poem.number}</span>{poem.title}</h2>
+						{poem.date && <time datetime={poem.date} class="font-sans text-sm text-stone-500">{poem.dateLabel}</time>}
+						<p class="mt-1 text-stone-600">{excerpt(poem.text)}…</p>
 					</a>
 				</li>
 			))
@@ -35,7 +37,7 @@ const excerpt = (text: string) => text.split('\n').slice(0, 3).join(' ').slice(0
 	input.addEventListener('input', () => {
 		const q = input.value.trim().toLowerCase();
 		const number = /^(?:n°|#)?(\d+)$/.exec(q)?.[1]; // "42", "#42" or "n°42" finds poem 42
-			let shown = 0;
+		let shown = 0;
 		for (const li of items) {
 			const match = li.dataset.text!.includes(q) || li.dataset.number === number;
 			li.hidden = !match;
